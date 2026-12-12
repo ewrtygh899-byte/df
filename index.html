@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111827">
+<title>Мои заметки</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#131b2e;--panel2:#1a2540;--text:#eef2ff;--muted:#9aa8c3;--line:#293653;--accent:#8b9cff;--danger:#ff7887}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#172344 0,var(--bg) 55%);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+button,input,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:12px;padding:10px 14px;background:var(--panel2);color:var(--text)}button:hover{filter:brightness(1.15)}.primary{background:var(--accent);color:#10162c;font-weight:700}.danger{color:var(--danger)}.app{max-width:1100px;margin:auto;padding:28px 18px 60px}
+header{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:24px}.brand{display:flex;align-items:center;gap:12px}.logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#9aa9ff,#6c7bea);display:grid;place-items:center;color:#10162c;font-size:23px}.brand h1{font-size:22px;margin:0}.brand p{margin:2px 0 0;color:var(--muted);font-size:13px}.actions{display:flex;gap:8px;flex-wrap:wrap}
+.toolbar{display:flex;gap:10px;margin-bottom:20px}.search{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--text);outline:none}.search:focus, input:focus,textarea:focus{border-color:var(--accent)!important}
+.stats{color:var(--muted);font-size:13px;margin:0 0 16px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.note{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:17px;min-height:175px;display:flex;flex-direction:column;gap:10px;overflow:hidden}.note:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--note-color,#8797ff)}.note.pinned{border-color:#6474b8}.note h2{font-size:17px;line-height:1.3;margin:0;padding-right:24px;overflow-wrap:anywhere}.note p{margin:0;color:#c1cbe0;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;flex:1}.note small{color:var(--muted);font-size:12px}.note-actions{display:flex;gap:7px;justify-content:flex-end}.icon-btn{padding:7px 10px;border-radius:9px;font-size:13px}.empty{grid-column:1/-1;text-align:center;padding:55px 20px;color:var(--muted);background:var(--panel);border:1px dashed var(--line);border-radius:16px}.empty strong{display:block;color:var(--text);font-size:18px;margin-bottom:6px}
+dialog{width:min(560px,calc(100% - 24px));border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--text);padding:0;box-shadow:0 25px 90px #0009}dialog::backdrop{background:#030712bb;backdrop-filter:blur(4px)}.modal{padding:22px}.modal h2{margin:0 0 18px}.field{display:block;margin:13px 0}.field span{display:block;color:var(--muted);font-size:13px;margin-bottom:6px}.field input,.field textarea{width:100%;border:1px solid var(--line);border-radius:11px;background:#0d1528;color:var(--text);padding:12px;outline:none}.field textarea{min-height:190px;resize:vertical}.colors{display:flex;gap:10px;flex-wrap:wrap}.color-choice{width:27px;height:27px;padding:0;border:3px solid transparent;border-radius:50%}.color-choice.selected{outline:2px solid var(--text);outline-offset:2px}.modal-footer{display:flex;justify-content:space-between;gap:10px;margin-top:20px}.right{display:flex;gap:8px}.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#253252;color:white;padding:10px 16px;border-radius:12px;opacity:0;pointer-events:none;transition:.2s}.toast.show{opacity:1}
+@media(max-width:560px){.app{padding:18px 13px 40px}header{align-items:flex-start}.brand h1{font-size:19px}.actions button{padding:9px 10px}.toolbar{flex-wrap:wrap}.toolbar .primary{white-space:nowrap}.grid{grid-template-columns:1fr}.note{min-height:150px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="brand"><div class="logo">✎</div><div><h1>Мои заметки</h1><p>Твои мысли — в одном месте</p></div></div>
+  <div class="actions">
+    <button id="exportBtn" title="Скачать резервную копию">Экспорт</button>
+    <button id="importBtn" title="Загрузить резервную копию">Импорт</button>
+    <input id="importFile" type="file" accept="application/json,.json" hidden>
+  </div>
+</header>
+<div class="toolbar">
+  <input id="search" class="search" type="search" placeholder="Поиск заметок…">
+  <button class="primary" id="addBtn">＋ Новая</button>
+</div>
+<p class="stats" id="stats"></p>
+<section class="grid" id="notes"></section>
+</div>
+<dialog id="editor">
+<form class="modal" id="noteForm">
+  <h2 id="modalTitle">Новая заметка</h2>
+  <label class="field"><span>Заголовок</span><input id="noteTitle" maxlength="100" placeholder="Название заметки" required></label>
+  <label class="field"><span>Текст</span><textarea id="noteBody" placeholder="Запиши свою мысль…"></textarea></label>
+  <div class="field"><span>Цвет заметки</span><div class="colors" id="colors"></div></div>
+  <label style="display:flex;align-items:center;gap:9px"><input id="notePinned" type="checkbox"> Закрепить заметку</label>
+  <div class="modal-footer"><button type="button" class="danger" id="deleteBtn" hidden>Удалить</button><div class="right"><button type="button" id="cancelBtn">Отмена</button><button class="primary" type="submit">Сохранить</button></div></div>
+</form>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(() => {
+  const KEY = 'my-notes-app-v1';
+  const palette = ['#8797ff','#f4bd63','#70d6b1','#f28ca8','#bd9aff','#62c7e8'];
+  const $ = id => document.getElementById(id);
+  let notes = load(), editingId = null, selectedColor = palette[0];
+
+  function load(){
+    try { const data = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(data) ? data : []; }
+    catch { return []; }
+  }
+  function save(){ localStorage.setItem(KEY, JSON.stringify(notes)); render(); }
+  function escapeHTML(value){ return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  function dateLabel(value){
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? '' : date.toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  }
+  function render(){
+    const query = $('search').value.trim().toLowerCase();
+    const filtered = notes.filter(n => (n.title+' '+n.body).toLowerCase().includes(query))
+      .sort((a,b) => Number(b.pinned)-Number(a.pinned) || b.updated-a.updated);
+    $('stats').textContent = `Всего заметок: ${notes.length} · Показано: ${filtered.length}`;
+    $('notes').innerHTML = filtered.length ? filtered.map(n => `
+      <article class="note ${n.pinned?'pinned':''}" style="--note-color:${palette.includes(n.color)?n.color:palette[0]}">
+        <h2>${escapeHTML(n.title || 'Без названия')} ${n.pinned?'📌':''}</h2>
+        <p>${escapeHTML(n.body)}</p>
+        <small>Изменено: ${dateLabel(n.updated)}</small>
+        <div class="note-actions">
+          <button class="icon-btn" data-action="pin" data-id="${escapeHTML(n.id)}" title="Закрепить">${n.pinned?'Открепить':'📌'}</button>
+          <button class="icon-btn" data-action="edit" data-id="${escapeHTML(n.id)}">Изменить</button>
+        </div>
+      </article>`).join('') : `<div class="empty"><strong>${query?'Ничего не найдено':'Пока нет заметок'}</strong>${query?'Попробуй изменить запрос.':'Нажми «Новая», чтобы создать первую заметку.'}</div>`;
+  }
+  function showToast(message){ const el=$('toast'); el.textContent=message; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'),2100); }
+  function buildColors(){
+    $('colors').innerHTML = palette.map(c=>`<button type="button" class="color-choice" data-color="${c}" style="background:${c}" aria-label="Выбрать цвет"></button>`).join('');
+    updateColorButtons();
+  }
+  function updateColorButtons(){ document.querySelectorAll('.color-choice').forEach(b=>b.classList.toggle('selected',b.dataset.color===selectedColor)); }
+  function openEditor(note){
+    editingId = note?.id ?? null;
+    $('modalTitle').textContent = note ? 'Редактировать заметку' : 'Новая заметка';
+    $('noteTitle').value = note?.title ?? '';
+    $('noteBody').value = note?.body ?? '';
+    $('notePinned').checked = !!note?.pinned;
+    selectedColor = palette.includes(note?.color) ? note.color : palette[0];
+    $('deleteBtn').hidden = !note;
+    updateColorButtons();
+    $('editor').showModal();
+    $('noteTitle').focus();
+  }
+  $('addBtn').addEventListener('click',()=>openEditor(null));
+  $('cancelBtn').addEventListener('click',()=>$('editor').close());
+  $('search').addEventListener('input',render);
+  $('colors').addEventListener('click',e=>{const b=e.target.closest('[data-color]');if(b){selectedColor=b.dataset.color;updateColorButtons();}});
+  $('notes').addEventListener('click',e=>{
+    const b=e.target.closest('[data-action]'); if(!b)return;
+    const note=notes.find(n=>n.id===b.dataset.id); if(!note)return;
+    if(b.dataset.action==='edit') openEditor(note);
+    if(b.dataset.action==='pin'){note.pinned=!note.pinned;note.updated=Date.now();save();}
+  });
+  $('noteForm').addEventListener('submit',e=>{
+    e.preventDefault();
+    const title=$('noteTitle').value.trim(); if(!title){$('noteTitle').focus();return;}
+    const now=Date.now();
+    if(editingId){
+      const note=notes.find(n=>n.id===editingId);
+      if(note) Object.assign(note,{title,body:$('noteBody').value,color:selectedColor,pinned:$('notePinned').checked,updated:now});
+    } else notes.push({id:crypto.randomUUID?.() || String(now)+Math.random(),title,body:$('noteBody').value,color:selectedColor,pinned:$('notePinned').checked,created:now,updated:now});
+    save(); $('editor').close(); showToast('Заметка сохранена');
+  });
+  $('deleteBtn').addEventListener('click',()=>{
+    if(!editingId || !confirm('Удалить эту заметку?'))return;
+    notes=notes.filter(n=>n.id!==editingId);save();$('editor').close();showToast('Заметка удалена');
+  });
+  $('exportBtn').addEventListener('click',()=>{
+    const blob=new Blob([JSON.stringify(notes,null,2)],{type:'application/json'});
+    const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='my-notes-backup.json';a.click();URL.revokeObjectURL(url);
+    showToast('Резервная копия скачана');
+  });
+  $('importBtn').addEventListener('click',()=>$('importFile').click());
+  $('importFile').addEventListener('change',async e=>{
+    const file=e.target.files[0]; if(!file)return;
+    try{
+      const data=JSON.parse(await file.text());
+      if(!Array.isArray(data) || !data.every(n=>n && typeof n.title==='string' && typeof n.body==='string')) throw new Error();
+      if(!confirm(`Импортировать ${data.length} заметок? Текущие заметки будут заменены.`))return;
+      notes=data.map((n,i)=>({id:String(n.id||Date.now()+i),title:n.title,body:n.body,color:palette.includes(n.color)?n.color:palette[0],pinned:!!n.pinned,created:Number(n.created)||Date.now(),updated:Number(n.updated)||Date.now()}));
+      save();showToast('Заметки импортированы');
+    }catch{alert('Не удалось импортировать файл. Проверь формат JSON.');}
+    finally{e.target.value='';}
+  });
+  buildColors(); render();
+})();
+</script>
+</body>
+</html>
